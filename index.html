@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>State Fact Sheet - Premium Interactive Portal</title>
+    <!-- Tailwind CSS for utility-first styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- React & ReactDOM for clean dynamic state management -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Compiler for client-side JSX rendering -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Vector Icons library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom premium scrollbar for cards */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 99px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 99px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-red-600 selection:text-white overflow-x-hidden">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        // Master dynamic database parsed from raw CSV
+        const RAW_CSV_DATA = `State,City,ProgramName,ParticipantCount,StateNarrative,ImpactNarrative,Testimonial
+California,San Diego,Fulbright Scholar Program,34,"California is a global powerhouse of innovation, diverse cultures, and world-class academic institutions. From tech hubs to agricultural valleys, it serves as a massive destination for global exchange.","Exchange participants bring critical global perspectives to local research labs and tech clusters. They drive collaborative innovation, enrich classroom discussions, and contribute significantly to the local hospitality and tourism economies during their stays.","'Conducting my post-doctoral research in San Diego allowed me to collaborate with top-tier scientists. The community was welcoming, and I’ve built lifelong professional partnerships.' — Dr. Elena R., Germany"
+California,Sacramento,International Visitor Leadership Program (IVLP),18,"California is a global powerhouse of innovation, diverse cultures, and world-class academic institutions. From tech hubs to agricultural valleys, it serves as a massive destination for global exchange.","International delegates meet with local municipal leaders and state lawmakers to exchange best practices on governance, environmental policy, and agriculture, building lasting international diplomatic ties at the grassroots level.","'Meeting with Sacramento city planners gave me a fresh perspective on urban sustainability that I am already implementing back home.' — Jin-Woo P., South Korea"
+Texas,Austin,J-1 Secondary School Student,42,"Texas blends a rich cultural heritage with booming corporate and tech landscapes. Its expansive geography and famous hospitality offer exchange participants a deep dive into American community life.","High school exchange students live with local host families and attend public high schools, completely transforming local perspectives. They foster global citizenship in Texas classrooms and build decades-long cross-border family bonds.","'Living with my host family in Texas taught me the true meaning of community. My high school classmates and I still talk week!' — Sofia M., Brazil"
+Texas,Houston,Humphrey Fellowship,12,"Texas blends a rich cultural heritage with booming corporate and tech landscapes. Its expansive geography and famous hospitality offer exchange participants a deep dive into American community life.","Mid-career professionals from developing nations bring global expertise to local public health and engineering sectors in Houston, collaborating directly with local NGOs and urban development initiatives to solve shared global challenges.","'The professional development I gained in Houston fully re-shaped how I approach public health infrastructure in my home country.' — Amara K., Nigeria"
+Ohio,Columbus,Youth Exchange and Study (YES),25,"Ohio represents the heart of the American Midwest, boasting a mix of vibrant industrial cities, massive educational centers, and tight-knit agricultural communities that offer an authentic look at American life.","International youth from countries with significant Muslim populations spend an academic year in Ohio, breaking down cultural stereotypes, volunteering at local food banks, and sharing their unique heritage with Midwestern communities.","'Sharing my culture with my peers in Ohio opened so many eyes, and volunteering in Columbus showed me the power of civic engagement.' — Tariq S., Jordan"
+Ohio,Cleveland,Community Solutions Program,15,"Ohio represents the heart of the American Midwest, boasting a mix of vibrant industrial cities, massive educational centers, and tight-knit agricultural communities that offer an authentic look at American life.","Global community leaders collaborate directly with Ohio non-profits on environmental sustainability and social justice initiatives, creating a two-way street of operational knowledge that strengthens local civic organizations.","'Working alongside community advocates in Cleveland gave me practical organizational tools that are incredibly valuable.' — Mariam G., Georgia"
+Florida,Miami,J-1 Summer Work Travel,115,"Florida is an international gateway known for its dynamic tourism economy, unique ecosystems, and rich multicultural population, making it a highly attractive hub for global youth.","International university students fill vital seasonal staffing shortages in Florida's tourism and hospitality sectors during peak seasons, keeping local businesses thriving while learning American business practices firsthand.","'Working in Miami was an unforgettable summer. I improved my English, learned how a massive resort operates, and made friends from all over the world.' — Lukas N., Czech Republic"
+Florida,Gainesville,Fulbright Foreign Student,28,"Florida is an international gateway known for its dynamic tourism economy, unique ecosystems, and rich multicultural population, making it a highly attractive hub for global youth.","Global graduate students inject diverse perspectives into local university research teams, specifically helping advance critical studies in marine biology, agriculture, and tropical medicine at Florida institutions.","'The academic rigor and supportive faculty in Florida pushed my research to a level I couldn't have achieved anywhere else.' — Fatoumata B., Senegal"
+New York,New York City,Congress-Bundestag Youth Exchange (CBYX),45,"New York is a towering global hub of finance, arts, media, and diplomacy. Its hyper-diverse communities serve as a brilliant micro-reflection of the entire globe.","Young professionals and students engage in deep reciprocal exchanges, placing skilled German peers into New York's competitive commercial, cultural, and community sectors to cultivate robust transatlantic ties.","'My time working with a creative agency in NYC taught me the fast-paced nature of global business while showing me how warm New Yorkers truly are.' — Lukas S., Germany"
+New York,Buffalo,Fulbright Scholar Program,16,"New York is a towering global hub of finance, arts, media, and diplomacy. Its hyper-diverse communities serve as a brilliant micro-reflection of the entire globe.","Visiting international scholars bring niche educational insights to institutions in upstate New York, driving advanced scientific research and internationalizing curriculum pathways.","'Researching at Buffalo allowed me to collaborate on critical materials science projects while experiencing the incredible natural beauty of upstate New York.' — Dr. Mei L., Taiwan"
+Illinois,Chicago,International Visitor Leadership Program (IVLP),31,"Illinois stands as the transportation, agricultural, and industrial anchor of the American heartland, matching its bustling metropolitan energy with critical agricultural output.","Foreign leaders engage in strategic roundtables with Midwestern financial institutions and civic groups, exchanging vital insights on international trade infrastructure and urban development.","'Exploring Chicago's civil organizations showed me how collaborative city planning works at a neighborhood level. Outstanding structural ideas.' — Clara M., France"
+Illinois,Urbana-Champaign,Fulbright Foreign Student,24,"Illinois stands as the transportation, agricultural, and industrial anchor of the American heartland, matching its bustling metropolitan energy with critical agricultural output.","International graduate scholars collaborate heavily on advanced computing and agricultural engineering programs, bringing essential global technical perspectives to local academic research.","'The research facilities in Urbana-Champaign are world-class, but the collaborative environment created by scholars from fifty countries is what makes it unique.' — Rajesh K., India"
+Colorado,Denver,J-1 Summer Work Travel,78,"Colorado is a breathtaking state defined by its majestic mountain ranges, dedication to outdoor sports, environmental conservation, and rapidly growing aerospace and tech industries.","Exchange visitors fill key seasonal staff roles in Colorado's tourism and resort towns, supporting local small businesses during peak travel seasons while exploring America's natural wonders.","'Working at a mountain resort in Colorado was amazing. I developed strong teamwork skills, fell in love with hiking, and improved my English everyday.' — Sofia G., Argentina"
+Colorado,Boulder,Hubert H. Humphrey Fellowship,10,"Colorado is a breathtaking state defined by its majestic mountain ranges, dedication to outdoor sports, environmental conservation, and rapidly growing aerospace and tech industries.","Mid-career environmental professionals collaborate with local climate labs, sharing research on natural resource management and adapting global climate strategies to regional frameworks.","'Collaborating with climate scientists in Boulder completely elevated my approach to environmental policy design back home.' — Jean-Luc B., Madagascar"
+Washington,Seattle,Professional Fellows Program,22,"Washington state represents a pioneer frontier of technology, global commerce, and environmental stewardship, serving as a primary link to the Pacific Rim economy.","Global business fellows work with top-tier tech and clean-energy companies in the Pacific Northwest, accelerating international trade pathways and sharing operational frameworks.","'My professional placement in Seattle gave me firsthand insights into sustainable software development and business leadership.' — Takashi Y., Japan"
+Washington,Spokane,J-1 Secondary School Student,18,"Washington state represents a pioneer frontier of technology, global commerce, and environmental stewardship, serving as a primary link to the Pacific Rim economy.","International secondary students are welcomed into local host families, offering high school students in Eastern Washington direct, daily exposure to diverse world cultures.","'Living in Spokane opened my eyes to the incredible hospitality of the Pacific Northwest. My host family is now my second family.' — Aisha A., Kenya"
+Arizona,Phoenix,International Visitor Leadership Program (IVLP),14,"Arizona boasts rapid-growth tech corridors, complex water-scarcity initiatives, and rich Native American and Hispanic cultural tapestries across its vibrant desert landscapes.","International public policy delegates meet with water management boards and clean energy pioneers in Phoenix to discuss sustainable grid initiatives and trans-border infrastructure.","'Discussing smart agricultural systems in Phoenix showed me how to combat severe drought trends in my own district.' — Carlos M., Chile"
+Arizona,Tucson,Fulbright Foreign Student,19,"Arizona boasts rapid-growth tech corridors, complex water-scarcity initiatives, and rich Native American and Hispanic cultural tapestries across its vibrant desert landscapes.","Global researchers collaborate with optics and astronomy departments in Tucson, exchanging structural methodologies and advancing regional scientific discoveries.","'Working with Tucson’s world-renowned observatories expanded my optical science research beyond what I imagined possible.' — Dr. Sun-Young L., South Korea"
+North Carolina,Raleigh,Humphrey Fellowship,11,"North Carolina sits as a premier center of biomedical engineering, agricultural sciences, and historic higher education networks in the American South.","Mid-career healthcare professionals share global healthcare models with Research Triangle Park institutions, accelerating cooperative innovations in clinical and preventive medicine.","'My residency in the Research Triangle allowed me to study rural health models that are highly applicable to our regional clinics.' — Dr. Grace O., Kenya"
+North Carolina,Asheville,J-1 Summer Work Travel,48,"North Carolina sits as a premier center of biomedical engineering, agricultural sciences, and historic higher education networks in the American South.","International students offset seasonal hospitality hiring gaps in the scenic Blue Ridge region, promoting mutual cultural understanding through local recreation and service.","'Working in the beautiful mountains of Asheville introduced me to Southern hospitality and gave me lifelong American friends.' — Ivan D., Bulgaria"
+Georgia,Atlanta,Fulbright Scholar Program,26,"Georgia represents an international logistics epicenter, mixing deep historical legacies of civil rights advocacy with rapid modern advancements in global commerce and media.","Visiting scholars collaborate on policy and economic research with local historically Black colleges and universities (HBCUs), diversifying academic curricula and research horizons.","'Teaching in Atlanta offered me a rich understanding of the American civil rights movement while sharing my country's historical narratives.' — Professor Amara S., South Africa"
+Georgia,Savannah,J-1 Summer Work Travel,64,"Georgia represents an international logistics epicenter, mixing deep historical legacies of civil rights advocacy with rapid modern advancements in global commerce and media.","International participants support regional small businesses and hospitality groups during busy tourism cycles, building local cross-border connections along Georgia's coast.","'Developing my customer service skills in historic Savannah was an invaluable experience. The community felt like home.' — Yuki T., Japan"
+Massachusetts,Boston,Fulbright Foreign Student,41,"Massachusetts is a historic cradle of educational prestige, clinical medical systems, and foundational technology corridors driving global academic leadership.","Global graduate researchers support local clinical environments, exchanging technical designs and accelerating shared public health and biotech progress.","'Conducting research in Boston's peerless academic ecosystem introduced me to collaborative methods that will define my career.' — Dr. Beatrice H., United Kingdom"
+Massachusetts,Amherst,Youth Exchange and Study (YES),12,"Massachusetts is a historic cradle of educational prestige, clinical medical systems, and foundational technology corridors driving global academic leadership.","Exchange youth live with host families in Western Massachusetts, participating in active school clubs and volunteering locally to showcase diverse cultures.","'Going to school in Amherst taught me how local student governments organize community action. It inspired me to lead.' — Omar F., Egypt"
+Michigan,Detroit,Youth Exchange and Study (YES),22,"Michigan sits at the intersection of industrial manufacturing excellence, engineering innovation, and rich cultural heritage in the Great Lakes region.","International youth spend an academic year in Michigan communities, participating in local technical clubs and neighborhood revitalizations to learn Midwestern values.","'Studying in Detroit showed me the incredible resilience and warmth of the local community. It completely reshaped my perspective on engineering and social impact.' — Hassan A., Yemen"
+Michigan,Ann Arbor,Fulbright Scholar Program,18,"Michigan sits at the intersection of industrial manufacturing excellence, engineering innovation, and rich cultural heritage in the Great Lakes region.","Visiting researchers bring global viewpoints to university research labs, advancing cooperative studies in automotive, technical, and health sciences.","'Collaborating with Michigan's top-tier researchers on public policy was an absolute highlight of my academic career.' — Dr. Clara H., Germany"
+Virginia,Arlington,International Visitor Leadership Program (IVLP),20,"Virginia seamlessly blends historic national landmarks, federal development hubs, and diverse suburban and rural communities.","International delegates consult with civic leaders to exchange best practices on governance, environmental planning, and digital public transparency.","'Our meetings in Virginia provided invaluable strategies for regional resource management that I am eager to apply back home.' — Sofia V., Peru"
+Virginia,Charlottesville,Fulbright Foreign Student,15,"Virginia seamlessly blends historic national landmarks, federal development hubs, and diverse suburban and rural communities.","Global graduate scholars enrich university campuses with diverse viewpoints, working closely on architectural, public health, and historical studies.","'The academic rigor at UVA, combined with the historical depth of Charlottesville, offered a truly unique space for my research.' — Jean-Pierre B., France"
+Oregon,Portland,J-1 Summer Work Travel,55,"Oregon stands as a beacon of natural conservation, creative tech communities, and beautiful Pacific Northwest landscapes.","Exchange visitors support local hospitality and recreation sectors during peak seasons, sharing their cultural heritage with regional wilderness and service teams.","'Working in Portland was an unforgettable summer of growth. I fell in love with Oregon's natural beauty and made amazing lifelong friends.' — Kenji S., Japan"
+Oregon,Eugene,Hubert H. Humphrey Fellowship,8,"Oregon stands as a beacon of natural conservation, creative tech communities, and beautiful Pacific Northwest landscapes.","Mid-career forestry and environmental professionals collaborate with local conservation programs, sharing international sustainability designs.","'The knowledge I gained in Oregon about forest preservation has been instrumental in refining our local environmental strategies.' — Mariana C., Brazil"
+Pennsylvania,Philadelphia,Fulbright Scholar Program,30,"Pennsylvania is a historic anchor of the nation, housing prestigious academic centers, agricultural hubs, and major industrial networks.","International scholars foster advanced biomedical research and internationalize local curricula across historical universities.","'Teaching and researching in Philadelphia allowed me to collaborate with world-renowned specialists in historic preservation.' — Dr. Luca M., Italy"
+Pennsylvania,Pittsburgh,Community Solutions Program,14,"Pennsylvania is a historic anchor of the nation, housing prestigious academic centers, agricultural hubs, and major industrial networks.","Global community leaders collaborate with local non-profits on industrial site repurposing and tech-driven urban development.","'Working with Pittsburgh organizations showed me how community-driven initiatives can successfully revitalize a post-industrial city.' — Elena T., Romania"
+Indiana,Indianapolis,International Visitor Leadership Program (IVLP),16,"Indiana serves as a crucial intersection of biomedical distribution networks, advanced auto engineering plants, and sprawling agricultural production systems.","International public administrators analyze infrastructure supply chains and collaborative municipal partnerships alongside civic leaders in Indianapolis.","'Reviewing regional logistical systems in Indianapolis gave us highly transferable perspectives on food supply safety frameworks.' — Linus O., Sweden"
+Indiana,West Lafayette,Fulbright Foreign Student,21,"Indiana serves as a crucial intersection of biomedical distribution networks, advanced auto engineering plants, and sprawling agricultural production systems.","Global graduate scholars boost local technical and engineering projects, integrating cross-cultural methodologies into local research spaces.","'Collaborating within Purdue's comprehensive engineering environment exposed my structural projects to outstanding collaborative inputs.' — Dr. Mei-Ling T., Taiwan"
+Missouri,St. Louis,Community Solutions Program,12,"Missouri represents a geographic and historic cultural crossroads, blending rich agricultural corridors with major centers for plant science research and urban development.","Global grassroots directors coordinate with urban non-profits to review historic site redevelopments and community public health models.","'The community health models I observed in St. Louis emphasized the powerful impact localized support networks have on urban development.' — Amara E., Nigeria"
+Missouri,Columbia,Fulbright Scholar Program,14,"Missouri represents a geographic and historic cultural crossroads, blending rich agricultural corridors with major centers for plant science research and urban development.","Visiting international educators expand journalism and agricultural media frameworks, enhancing cross-border research paths.","'Teaching and writing in Columbia offered a rich space to exchange professional global journalism perspectives.' — Professor Carlos R., Argentina"
+Tennessee,Nashville,J-1 Secondary School Student,28,"Tennessee links iconic cultural arts, media production centers, and rapidly growing automotive and technological manufacturing corridors.","High school exchange students live with host families throughout the region, offering local student populations immediate, authentic global cultural exposure.","'Living with my incredible host family in Tennessee taught me the power of hospitality and built cross-border bonds that will last forever.' — Elena S., Greece"
+Tennessee,Knoxville,Fulbright Foreign Student,17,"Tennessee links iconic cultural arts, media production centers, and rapidly growing automotive and technological manufacturing corridors.","Global graduate researchers support advanced material science and conservation initiatives, expanding the region's diverse academic output.","'Engaging in research initiatives near Knoxville brought deep international frameworks to my materials science projects.' — Dr. Yuki H., Japan"
+Wisconsin,Madison,Fulbright Scholar Program,25,"Wisconsin anchors significant agricultural tech research, environmental legacy initiatives, and massive advanced fabrication landscapes across the Upper Midwest.","Visiting researchers exchange complex methodologies in life sciences and land-use preservation, internationalizing university classrooms.","'Collaborating on environmental safety research in Madison delivered key perspectives for my natural resource models.' — Dr. Ahmed M., Egypt"
+Wisconsin,Milwaukee,International Visitor Leadership Program (IVLP),15,"Wisconsin anchors significant agricultural tech research, environmental legacy initiatives, and massive advanced fabrication landscapes across the Upper Midwest.","Global delegations consult with metropolitan water technology councils and civic groups to evaluate advanced public resource preservation.","'Exchanging technical benchmarks with Milwaukee's urban planning networks offered valuable frameworks for our municipal systems.' — Sophia K., Poland"
+Minnesota,Minneapolis,Hubert H. Humphrey Fellowship,19,"Minnesota frames an active marketplace of medical technology, progressive environmental policies, and expansive agricultural hubs throughout the Upper Midwest.","Mid-career global advocates cooperate on public resource management and community tech initiatives alongside twin cities institutions.","'Analyzing environmental governance models in Minneapolis provided vital tools to enhance sustainability frameworks in my district.' — Tariq M., Pakistan"
+Minnesota,St. Paul,Youth Exchange and Study (YES),14,"Minnesota frames an active marketplace of medical technology, progressive environmental policies, and expansive agricultural hubs throughout the Upper Midwest.","International high school participants reside with local host families, volunteering with regional youth organizations to promote mutual cultural insight.","'Sharing our customs with my high school peers in St. Paul showed me the incredible capacity communities have to bridge divides.' — Amina R., Tunisia"
+Maryland,Baltimore,Fulbright Foreign Student,32,"Maryland interfaces global marine science infrastructure, key historical trade harbors, and premier medical research corridors surrounding the Chesapeake Bay.","Global graduate scholars advance cross-border clinical initiatives, integrating diverse research views into local public health networks.","'The rigorous scientific focus within Baltimore's research landscape greatly expanded the scope of my biomedical studies.' — Dr. Aris K., Greece"
+Maryland,College Park,International Visitor Leadership Program (IVLP),18,"Maryland interfaces global marine science infrastructure, key historical trade harbors, and premier medical research corridors surrounding the Chesapeake Bay.","International delegations review economic policies and municipal management structures alongside regional business councils.","'Collaborating with economic specialists in Maryland highlighted innovative ways to balance tech growth with sustainable development.' — Elena B., Moldova"
+Colorado,Fort Collins,Fulbright Scholar Program,11,"Colorado blends exceptional high-altitude environmental research centers with rapid aerospace developments and expanding technology hubs.","Visiting international environmental scientists swap preservation techniques with local agricultural and geological programs.","'Conducting ecological studies in Fort Collins paired world-class research systems with unmatched community collaboration.' — Dr. Marcus J., Australia"
+Colorado,Colorado Springs,J-1 Secondary School Student,24,"Colorado blends exceptional high-altitude environmental research centers with rapid aerospace developments and expanding technology hubs.","Exchange high schoolers live with regional host families, driving intercultural dialogues inside local educational communities.","'Attending high school in Colorado Springs introduced me to amazing people and built deep family connections across continents.' — Yuki S., Japan"
+Washington,Tacoma,Community Solutions Program,13,"Washington state acts as a foundational hub of global digital commerce, environmental legacy protection, and Pacific trade gateways.","Global community coordinators team up with neighborhood development groups to review small business development networks.","'Working directly with community organizations in Tacoma provided robust management insights that are fully applicable back home.' — Fatima Z., Morocco"
+Washington,Pullman,Fulbright Foreign Student,16,"Washington state acts as a foundational hub of global digital commerce, environmental legacy protection, and Pacific trade gateways.","Visiting researchers add international analytical perspectives to local agricultural biotechnology development teams.","'The cross-discipline agricultural systems I researched in Pullman introduced highly useful modern models to my field.' — Dr. David O., Nigeria"
+Alabama,Birmingham,International Visitor Leadership Program (IVLP),14,"Alabama blends a rich legacy of historic civil rights milestones with burgeoning medical research infrastructure and advanced automotive manufacturing hubs.","International public policy leaders meet with regional civic organizations and legal scholars in Birmingham to analyze historical civil rights frameworks and grassroots advocacy.","'Studying Birmingham's community reconciliation models provided our delegation with profound strategies for local civil advocacy.' — Jean-Pierre D., France"
+Alabama,Huntsville,Fulbright Scholar Program,12,"Alabama blends a rich legacy of historic civil rights milestones with burgeoning medical research infrastructure and advanced automotive manufacturing hubs.","Visiting academic researchers collaborate with aerospace and technology departments to share advanced methodologies in computational physics and engineering.","'Collaborating with research partners in Huntsville offered an incredible opportunity to interface with top-tier propulsion science labs.' — Dr. Elena K., Ukraine"
+Alaska,Anchorage,J-1 Summer Work Travel,84,"Alaska features unparalleled sub-arctic wilderness landscapes, vital fishing industries, and distinct native tribal heritages across vast terrain.","International university students support the regional hospitality and tourism management sector during peak seasonal demands, filling vital workforce gaps.","'Working the summer in Anchorage exposed me to breathtaking natural beauty while building my customer-facing communication skills.' — Lukas V., Czech Republic"
+Alaska,Fairbanks,Fulbright Foreign Student,10,"Alaska features unparalleled sub-arctic wilderness landscapes, vital fishing industries, and distinct native tribal heritages across vast terrain.","Global graduate scholars augment localized climate research teams, exchanging valuable insights on permafrost variations and high-latitude ecology.","'The specialized arctic research infrastructure in Fairbanks allowed me to ground my environmental modeling in crucial field data.' — Dr. Kenji O., Japan"
+Arkansas,Fayetteville,Fulbright Foreign Student,22,"Arkansas acts as a major commercial center for international logistics, corporate supply chains, and extensive agricultural production systems.","Global graduate students enrich regional campus programs, bringing international analytical insights to agricultural engineering research groups.","'My technical placement in Fayetteville helped me explore advanced supply-chain systems that are completely modernizing my research approach.' — Amara T., Kenya"
+Arkansas,Little Rock,Community Solutions Program,11,"Arkansas acts as a major commercial center for international logistics, corporate supply chains, and extensive agricultural production systems.","Grassroots community organizers collaborate with local non-profit structures to exchange operational methodologies regarding rural community public health programs.","'Reviewing neighborhood development systems in Little Rock delivered exceptionally valuable strategic design concepts for our local programs.' — Carlos M., Colombia"
+Delaware,Newark,Fulbright Scholar Program,19,"Delaware operates as an influential hub for corporate jurisprudence, advanced chemical engineering labs, and mid-Atlantic coastal agricultural fields.","Visiting global scholars deliver specialized perspectives to university chemistry departments, driving innovative cross-border research paths.","'Teaching and experimenting in Newark provided a fantastic collaborative platform to exchange cutting-edge polymer engineering techniques.' — Dr. Sofia R., Italy"
+Delaware,Wilmington,International Visitor Leadership Program (IVLP),15,"Delaware operates as an influential hub for corporate jurisprudence, advanced chemical engineering labs, and mid-Atlantic coastal agricultural fields.","International legal and corporate delegates review corporate transparency guidelines and community financial systems alongside local industry networks.","'Exchanging structural benchmarks with financial experts in Wilmington provided vital analytical frameworks for our economic committees.' — Linus S., Sweden"
+Hawaii,Honolulu,East-West Center Exchange,65,"Hawaii bridges distinct Pacific Rim cultural heritage assets, unique tropical ecological systems, and critical global marine biology networks.","International professionals coordinate strategic resource-management dialogues, enhancing multi-lateral cooperation on marine conservation and climate adaptation.","'The collaborative environmental panels in Honolulu completely elevated how we coordinate regional ecosystem protection protocols across Oceania.' — Dr. David A., Fiji"`;
+
+        function parseCSV(csvText) {
+            const lines = csvText.split('\n');
+            const result = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                const row = [];
+                let insideQuote = false;
+                let currentColumn = '';
+                for (let j = 0; j < lines[i].length; j++) {
+                    const char = lines[i][j];
+                    if (char === '"') insideQuote = !insideQuote;
+                    else if (char === ',' && !insideQuote) {
+                        row.push(currentColumn.trim());
+                        currentColumn = '';
+                    } else currentColumn += char;
+                }
+                row.push(currentColumn.trim());
+                if (row.length >= 7) {
+                    result.push({
+                        state: row[0], city: row[1], programName: row[2],
+                        count: parseInt(row[3], 10) || 0, stateNarrative: row[4],
+                        impactNarrative: row[5], testimonial: row[6]
+                    });
+                }
+            }
+            return result;
+        }
+
+        function App() {
+            const records = useMemo(() => parseCSV(RAW_CSV_DATA), []);
+            const statesList = useMemo(() => [...new Set(records.map(r => r.state))].sort(), [records]);
+
+            const [selectedState, setSelectedState] = useState("California");
+            const [searchQuery, setSearchQuery] = useState("");
+
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [selectedState, searchQuery]);
+
+            const filteredStatesList = useMemo(() => {
+                return statesList.filter(state => 
+                    state.toLowerCase().includes(searchQuery.toLowerCase())
+                );
+            }, [statesList, searchQuery]);
+
+            const stateSubset = useMemo(() => records.filter(r => r.state === selectedState), [records, selectedState]);
+            const metrics = useMemo(() => {
+                if (!stateSubset.length) return { total: 0, cities: 0, programs: 0 };
+                return {
+                    total: stateSubset.reduce((sum, curr) => sum + curr.count, 0),
+                    cities: new Set(stateSubset.map(r => r.city)).size,
+                    programs: stateSubset.length
+                };
+            }, [stateSubset]);
+
+            return (
+                <div className="min-h-screen bg-slate-950 font-sans text-slate-100 pb-16 relative">
+                    {/* Skip to Main Content Link for screen readers and keyboard users */}
+                    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 bg-blue-600 text-white px-4 py-2 rounded-xl border border-blue-400 font-bold uppercase text-xs tracking-wider">
+                        Skip to main content
+                    </a>
+
+                    {/* Glowing decorative backgrounds */}
+                    <div className="absolute top-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-blue-600/10 rounded-full blur-[120px] pointer-events-none" aria-hidden="true"></div>
+                    <div className="absolute top-[20%] left-[-15%] w-[45vw] h-[45vw] bg-emerald-600/5 rounded-full blur-[100px] pointer-events-none" aria-hidden="true"></div>
+
+                    {/* Cyber-Patriotic Premium Header */}
+                    <header className="bg-slate-900/40 border-b border-slate-800 backdrop-blur-xl relative overflow-hidden shadow-2xl">
+                        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-blue-500 via-slate-700 to-red-500" aria-hidden="true"></div>
+                        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between items-center gap-6 relative z-10">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 bg-blue-500/10 rounded-xl border border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]">
+                                    <i data-lucide="layout-grid" className="h-7 w-7 text-blue-400" aria-hidden="true"></i>
+                                </div>
+                                <div>
+                                    <h1 className="text-2xl md:text-3xl font-black tracking-tight uppercase bg-gradient-to-r from-blue-400 via-slate-100 to-red-400 bg-clip-text text-transparent">
+                                        Exchange Directory <span className="font-light text-slate-400">|</span> USA
+                                    </h1>
+                                    <p className="text-[10px] text-slate-400 tracking-widest font-black uppercase mt-1">Interactive National Footprint Hub</p>
+                                </div>
+                            </div>
+                            <div className="text-xs bg-slate-900/80 px-4 py-2.5 rounded-xl border border-slate-800 font-mono text-slate-300 shadow-lg flex items-center gap-2" role="status" aria-live="polite">
+                                <span className="inline-block w-2 h-2 rounded-full bg-red-500 animate-ping" aria-hidden="true"></span>
+                                SELECTED: <span className="text-red-400 font-black tracking-wider uppercase">{selectedState}</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main id="main-content" className="max-w-7xl mx-auto px-4 py-8 space-y-8 relative z-10" tabIndex="-1">
+                        {/* Clean Organized Selection Control Center */}
+                        <section className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 md:p-8 shadow-2xl backdrop-blur-xl" aria-label="State Selector Tool">
+                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 border-b border-slate-800/60 pb-5">
+                                <div>
+                                    <h2 className="text-sm font-black uppercase tracking-widest text-blue-400">Territory Filter Hub</h2>
+                                    <p className="text-xs text-slate-400 mt-0.5">Select an enterprise cluster below to filter live program telemetry metrics.</p>
+                                </div>
+                                
+                                {/* Search Filter Field */}
+                                <div className="w-full md:w-72 relative">
+                                    <label htmlFor="state-search-input" className="sr-only">Search states</label>
+                                    <i data-lucide="search" className="absolute left-3.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true"></i>
+                                    <input 
+                                        id="state-search-input"
+                                        type="text" 
+                                        placeholder="Search state..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="w-full bg-slate-950/80 border border-slate-800 text-slate-200 pl-10 pr-4 py-2 rounded-xl text-xs placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:border-blue-500 transition-colors"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Responsive Dashboard Selector Grid */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3" role="group" aria-label="Select a State">
+                                {filteredStatesList.map((state) => {
+                                    const isSelected = selectedState === state;
+                                    return (
+                                        <button
+                                            key={state}
+                                            onClick={() => setSelectedState(state)}
+                                            aria-pressed={isSelected}
+                                            className={`px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl border transition-all duration-200 text-left flex items-center justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:ring-blue-500 ${
+                                                isSelected 
+                                                ? "bg-emerald-950/40 border-emerald-500 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.15)]" 
+                                                : "bg-slate-950/40 border-slate-850 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                                            }`}
+                                        >
+                                            <span className="truncate">{state}</span>
+                                            {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>}
+                                        </button>
+                                    );
+                                })}
+                                {filteredStatesList.length === 0 && (
+                                    <div className="col-span-full py-4 text-center text-xs text-slate-400 italic" role="status">
+                                        No matching regions discovered in registry data feed.
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+
+                        {/* Interactive Dynamic Metrics Panel */}
+                        {stateSubset.length > 0 ? (
+                            <div className="space-y-8">
+                                <section className="grid grid-cols-1 md:grid-cols-3 gap-6" aria-label={`Key metrics for ${selectedState}`}>
+                                    {/* Placements metric card */}
+                                    <div className="bg-slate-900/40 p-6 rounded-2xl shadow-xl border border-slate-800/80 border-t-4 border-t-blue-500 backdrop-blur-md relative overflow-hidden group hover:border-slate-700 transition-all duration-300">
+                                        <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-xl pointer-events-none" aria-hidden="true"></div>
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs uppercase tracking-widest font-black text-slate-400">Total Placements</span>
+                                            <i data-lucide="users" className="h-4 w-4 text-blue-400" aria-hidden="true"></i>
+                                        </div>
+                                        <div className="text-4xl font-black text-white tracking-tight">{metrics.total}</div>
+                                    </div>
+
+                                    {/* Hub Cities metric card */}
+                                    <div className="bg-slate-900/40 p-6 rounded-2xl shadow-xl border border-slate-800/80 border-t-4 border-t-slate-400 backdrop-blur-md relative overflow-hidden group hover:border-slate-700 transition-all duration-300">
+                                        <div className="absolute top-0 right-0 w-24 h-24 bg-slate-500/5 rounded-full blur-xl pointer-events-none" aria-hidden="true"></div>
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs uppercase tracking-widest font-black text-slate-400">Impacted Cities</span>
+                                            <i data-lucide="map-pin" className="h-4 w-4 text-slate-400" aria-hidden="true"></i>
+                                        </div>
+                                        <div className="text-4xl font-black text-white tracking-tight">{metrics.cities}</div>
+                                    </div>
+
+                                    {/* Programs metric card */}
+                                    <div className="bg-slate-900/40 p-6 rounded-2xl shadow-xl border border-slate-800/80 border-t-4 border-t-red-500 backdrop-blur-md relative overflow-hidden group hover:border-slate-700 transition-all duration-300">
+                                        <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full blur-xl pointer-events-none" aria-hidden="true"></div>
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-xs uppercase tracking-widest font-black text-slate-400">Active Programs</span>
+                                            <i data-lucide="award" className="h-4 w-4 text-red-400" aria-hidden="true"></i>
+                                        </div>
+                                        <div className="text-4xl font-black text-white tracking-tight">{metrics.programs}</div>
+                                    </div>
+                                </section>
+
+                                {/* Structural Narrative Panels Grid */}
+                                <section className="grid grid-cols-1 lg:grid-cols-2 gap-8" aria-label="Detailed narrative and program impacts">
+                                    {/* Left Profile Column (State Profile Narrative) */}
+                                    <article className="bg-slate-900/40 rounded-3xl shadow-xl p-6 border border-slate-800/80 flex flex-col justify-between">
+                                        <div>
+                                            <div className="flex items-center gap-2 mb-4 text-white border-b border-slate-800 pb-3">
+                                                <i data-lucide="file-text" className="h-4 w-4 text-blue-400" aria-hidden="true"></i>
+                                                <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-300">State Profile Narrative</h3>
+                                            </div>
+                                            <p className="text-slate-100 leading-relaxed text-lg font-medium">
+                                                {stateSubset[0]?.stateNarrative}
+                                            </p>
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-800 flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wide">
+                                            <span>Location Metadata</span>
+                                            <span className="text-blue-400">{selectedState}</span>
+                                        </div>
+                                    </article>
+
+                                    {/* Right Dynamic Placement Ledger Column (Regional Impact Profiles) */}
+                                    <article className="bg-slate-900/40 rounded-3xl shadow-xl p-6 border border-slate-800/80 flex flex-col justify-between">
+                                        <div>
+                                            <div className="flex items-center gap-2 mb-4 text-white border-b border-slate-800 pb-3">
+                                                <i data-lucide="trending-up" className="h-4 w-4 text-red-400" aria-hidden="true"></i>
+                                                <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-300">Regional Impact Profiles</h3>
+                                            </div>
+                                            {/* Made container keyboard focusable & scrollable with visible outline */}
+                                            <div 
+                                                tabIndex="0" 
+                                                aria-label="Scrollable list of regional program updates and testimonials"
+                                                className="space-y-6 max-h-[360px] overflow-y-auto pr-1 custom-scroll focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 rounded-xl"
+                                            >
+                                                {stateSubset.map((row, idx) => (
+                                                    <section key={idx} className="bg-slate-950/60 p-5 rounded-xl border border-slate-850 hover:border-slate-800 transition-colors duration-200" aria-label={`${row.programName} at ${row.city}`}>
+                                                        <div className="text-sm font-black text-blue-400 mb-2 flex justify-between items-center">
+                                                            <span>{row.programName} ({row.city})</span>
+                                                            <span className="text-xs px-2.5 py-0.5 bg-slate-900 text-slate-450 rounded-full border border-slate-800 font-mono font-normal">+{row.count}</span>
+                                                        </div>
+                                                        <p className="text-base text-slate-200 leading-relaxed mb-4">{row.impactNarrative}</p>
+                                                        <blockquote className="text-sm text-slate-300 italic border-l-2 border-red-500 pl-3.5 py-1.5 bg-red-500/5 rounded-r">
+                                                            {row.testimonial}
+                                                        </blockquote>
+                                                    </section>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div className="mt-6 pt-4 border-t border-slate-800 flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wide">
+                                            <span>System Feed Status</span>
+                                            <span className="text-emerald-400 font-black">Online & Verified</span>
+                                        </div>
+                                    </article>
+                                </section>
+                            </div>
+                        ) : (
+                            <div className="text-center py-12 bg-slate-900/20 rounded-2xl border border-slate-800 text-slate-400 italic" role="status">
+                                Selection target configuration missing metrics. Select an alternate territory.
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Footer Anchor */}
+                    <footer className="max-w-7xl mx-auto px-4 mt-16 text-center text-[10px] text-slate-400 uppercase tracking-widest font-black">
+                        &copy; 2026 International Exchange Fact Sheet. Secure Core Node Active.
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
